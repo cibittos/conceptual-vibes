@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Prime 48-Port Switch Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            background-color: #0f0f11;
+            color: #f4f4f5;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .chassis-texture {
+            background-image: url('https://www.transparenttextures.com/patterns/brushed-alum.png');
+            opacity: 0.05;
+        }
+
+        .led-pulse {
+            transition: all 0.15s ease-in-out;
+        }
+
+        /* Custom Scrollbar for high-density desktop views */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a1c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        .port-group {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            display: flex;
+            gap: 0.625rem;
+        }
+
+        .rack-ear {
+            width: 2rem;
+            height: 12rem;
+            background-color: #27272a;
+            border-color: #18181b;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 2rem 0;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .screw-hole {
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 9999px;
+            background-color: #09090b;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Header -->
+    <div class="mb-8 text-center">
+        <div class="flex items-center justify-center gap-3">
+            <svg class="text-emerald-500 w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14H11V21L20 10H13Z"/></svg>
+            <h1 class="text-2xl font-black tracking-tighter italic uppercase">
+                NEXUS PRIME <span class="text-zinc-600 font-light">48-PORT CORE</span>
+            </h1>
+        </div>
+        <div class="flex gap-4 mt-2 justify-center opacity-50 font-mono text-[10px]">
+            <span id="temp-stat">TEMP: 42°C</span>
+            <span id="fan-stat">FAN: 4500 RPM</span>
+            <span id="uptime-stat">UPTIME: 244D 12H</span>
+        </div>
+    </div>
+
+    <!-- Switch Assembly -->
+    <div class="flex items-center">
+        <!-- Left Ear -->
+        <div class="rack-ear rounded-l-md border-r">
+            <div class="screw-hole"></div>
+            <div class="screw-hole"></div>
+        </div>
+
+        <!-- Main Faceplate -->
+        <div class="bg-[#1a1a1c] border-y border-zinc-700 p-6 flex flex-col gap-6 shadow-2xl relative overflow-hidden">
+            <div class="absolute inset-0 chassis-texture pointer-events-none"></div>
+            
+            <!-- Port Matrix -->
+            <div class="flex flex-col gap-8 relative z-10">
+                <!-- Top Row -->
+                <div class="flex gap-4" id="top-row">
+                    <!-- Blocks will be injected here -->
+                </div>
+
+                <!-- Bottom Row -->
+                <div class="flex gap-4" id="bottom-row">
+                    <!-- Blocks will be injected here -->
+                </div>
+            </div>
+
+            <!-- Bottom Labeling -->
+            <div class="flex justify-between items-center mt-2 px-2 relative z-10">
+                <div class="flex gap-4 items-center">
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></div>
+                        <span class="text-[7px] text-zinc-500 uppercase font-bold">Sys</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></div>
+                        <span class="text-[7px] text-zinc-500 uppercase font-bold">Pwr</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                        <div class="w-2.5 h-2.5 rounded-full bg-zinc-800"></div>
+                        <span class="text-[7px] text-zinc-500 uppercase font-bold">Alm</span>
+                    </div>
+                </div>
+                <div class="text-[10px] font-bold text-zinc-700 tracking-[0.2em] uppercase">Managed Gigabit Ethernet 10/100/1000Base-T</div>
+            </div>
+        </div>
+
+        <!-- Right Ear -->
+        <div class="rack-ear rounded-r-md border-l">
+            <div class="screw-hole"></div>
+            <div class="screw-hole"></div>
+        </div>
+    </div>
+
+    <!-- Controls / Footer -->
+    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-zinc-500 max-w-4xl w-full">
+        <div class="flex items-center gap-4 bg-zinc-900/50 p-4 rounded-xl border border-zinc-800">
+            <svg class="text-emerald-500 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14H11V21L20 10H13Z"/></svg>
+            <div>
+                <p class="text-xs font-bold text-zinc-300">Traffic Engine</p>
+                <p class="text-[10px]">Active ports simulate real-time packet exchange via LED pulsing.</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 bg-zinc-900/50 p-4 rounded-xl border border-zinc-800">
+            <svg class="text-sky-500 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <div>
+                <p class="text-xs font-bold text-zinc-300">High-Density UI</p>
+                <p class="text-[10px]">48-Port 1U configuration with staggered vertical layout.</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 bg-zinc-900/50 p-4 rounded-xl border border-zinc-800">
+            <svg class="text-amber-500 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+            <div>
+                <p class="text-xs font-bold text-zinc-300">Interactive</p>
+                <p class="text-[10px]">Click any port to cycle between Uplink, Connected, and Idle states.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PORT_COUNT = 48;
+        const portData = [];
+        const states = ['uplink', 'connected', 'disconnected'];
+
+        // Initialize Data
+        for (let i = 1; i <= PORT_COUNT; i++) {
+            let status = 'disconnected';
+            if (i <= 2) status = 'uplink';
+            else if (Math.random() > 0.4) status = 'connected';
+
+            portData.push({
+                id: i,
+                label: i.toString().padStart(2, '0'),
+                status: status
+            });
+        }
+
+        function createPortHTML(port) {
+            const getIcon = (status) => {
+                if (status === 'uplink') return `
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="white" class="drop-shadow-sm">
+                        <path d="M17.5,19c2.5,0,4.5-2,4.5-4.5c0-2.2-1.6-4-3.7-4.4C17.8,7,15,5,11.5,5C8.4,5,5.8,6.6,4.5,9.1C2.5,9.7,1,11.4,1,13.5C1,16,3,18,5.5,18h1c0.3,0,0.5,0.2,0.5,0.5S6.8,19,6.5,19H5.5C2.5,19,0,16.5,0,13.5c0-2.6,1.8-4.7,4.3-5.3C5.6,5.1,8.3,3,11.5,3c3.8,0,6.9,2.7,7.4,6.3c2.4,0.5,4.1,2.5,4.1,4.9c0,2.8-2.2,5-5,5H17.5z"/>
+                        <path d="M11,15.4l-2.7-2.7l0.7-0.7l1.5,1.5V9h1v4.5l1.5-1.5l0.7,0.7L11,15.4z" />
+                    </svg>
+                `;
+                if (status === 'connected') return `
+                    <div class="w-2.5 h-2.5 rounded-full border-2 border-sky-500 bg-white"></div>
+                `;
+                return '';
+            };
+
+            const colorClass = port.status === 'uplink' ? 'text-emerald-500' : (port.status === 'connected' ? 'text-zinc-300' : 'text-zinc-800');
+            const radius = 2;
+
+            return `
+                <div class="flex flex-col items-center gap-0.5 group cursor-pointer select-none port-element" data-id="${port.id}">
+                    <span class="text-[8px] font-mono font-bold text-zinc-500 mb-0.5">${port.label}</span>
+                    <div class="flex justify-between w-full px-0.5 mb-0.5">
+                        <div class="w-2 h-1 rounded-[1px] led-link ${port.status !== 'disconnected' ? 'bg-orange-500 shadow-[0_0_4px_orange]' : 'bg-zinc-800'}"></div>
+                        <div class="w-2 h-1 rounded-[1px] led-activity ${port.status !== 'disconnected' ? 'bg-emerald-400 shadow-[0_0_4px_#34d399]' : 'bg-zinc-800'}"></div>
+                    </div>
+                    <div class="relative w-10 h-9 transition-transform group-hover:scale-110">
+                        <div class="absolute inset-0 bg-white/5 rounded-md blur-[1px]"></div>
+                        <svg viewBox="0 0 100 85" class="w-full h-full drop-shadow-md ${colorClass} port-svg" preserveAspectRatio="none">
+                            <path 
+                                d="M 25,${5 + radius} A ${radius},${radius} 0 0 1 ${25 + radius},5 L ${75 - radius},5 A ${radius},${radius} 0 0 1 75,${5 + radius} L 75,22 A ${radius},${radius} 0 0 0 ${75 + radius},25 L ${95 - radius},25 A ${radius},${radius} 0 0 1 95,${25 + radius} L 95,${80 - radius} A ${radius},${radius} 0 0 1 ${95 - radius},80 L ${5 + radius},80 A ${radius},${radius} 0 0 1 5,${80 - radius} L 5,${25 + radius} A ${radius},${radius} 0 0 1 ${5 + radius},25 L ${25 - radius},25 A ${radius},${radius} 0 0 0 25,22 Z" 
+                                fill="currentColor" stroke="#121214" stroke-width="2"
+                            />
+                            <g class="pins" opacity="${port.status === 'uplink' ? '0.4' : '0.15'}">
+                                ${Array.from({length: 8}).map((_, i) => `<rect x="${18 + (i * 8.5)}" y="60" width="4" height="14" rx="2" fill="black" />`).join('')}
+                            </g>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center pt-1 port-icon">
+                            ${getIcon(port.status)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPorts() {
+            const topRow = document.getElementById('top-row');
+            const bottomRow = document.getElementById('bottom-row');
+            
+            topRow.innerHTML = '';
+            bottomRow.innerHTML = '';
+
+            const oddPorts = portData.filter(p => p.id % 2 !== 0);
+            const evenPorts = portData.filter(p => p.id % 2 === 0);
+
+            // Create 4 blocks of 6 for each row (6x4x2 = 48)
+            for (let i = 0; i < 4; i++) {
+                const topBlock = document.createElement('div');
+                topBlock.className = 'port-group';
+                oddPorts.slice(i * 6, (i + 1) * 6).forEach(p => {
+                    topBlock.innerHTML += createPortHTML(p);
+                });
+                topRow.appendChild(topBlock);
+
+                const bottomBlock = document.createElement('div');
+                bottomBlock.className = 'port-group';
+                evenPorts.slice(i * 6, (i + 1) * 6).forEach(p => {
+                    bottomBlock.innerHTML += createPortHTML(p);
+                });
+                bottomRow.appendChild(bottomBlock);
+            }
+
+            // Attach Click Listeners
+            document.querySelectorAll('.port-element').forEach(el => {
+                el.onclick = () => {
+                    const id = parseInt(el.dataset.id);
+                    const port = portData.find(p => p.id === id);
+                    const nextIndex = (states.indexOf(port.status) + 1) % states.length;
+                    port.status = states[nextIndex];
+                    renderPorts(); // Re-render to update state
+                };
+            });
+        }
+
+        // Traffic Simulation
+        function simulateTraffic() {
+            document.querySelectorAll('.port-element').forEach((el, index) => {
+                const port = portData[index];
+                if (port.status === 'disconnected') return;
+                
+                const activityLed = el.querySelector('.led-activity');
+                if (Math.random() > 0.5) {
+                    activityLed.classList.add('opacity-30');
+                } else {
+                    activityLed.classList.remove('opacity-30');
+                }
+            });
+            
+            // Random jitter for natural look
+            setTimeout(simulateTraffic, Math.random() * 200 + 50);
+        }
+
+        // Initial Render
+        window.onload = () => {
+            renderPorts();
+            simulateTraffic();
+
+            // Randomize stats for flavor
+            setInterval(() => {
+                document.getElementById('temp-stat').innerText = `TEMP: ${Math.floor(40 + Math.random() * 5)}°C`;
+            }, 5000);
+        };
+    </script>
+</body>
+</html>
